@@ -1,5 +1,4 @@
 use crate::geom::{Scalar, Vector};
-use crate::rendering::sample::Sample;
 use crate::rendering::samplegenerator::SampleGenerator;
 use std::marker::PhantomData;
 

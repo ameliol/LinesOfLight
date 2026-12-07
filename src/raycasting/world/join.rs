@@ -1,8 +1,7 @@
-use std::process::Output;
 use crate::geom::{HalfLine, Scalar};
 use crate::part_linear::PartLinear;
-use crate::raycasting::{Echo, Hit};
 use crate::raycasting::world::{World, WorldExt};
+use crate::raycasting::Echo;
 
 pub struct Join<W1, W2> {
     pub left: W1,

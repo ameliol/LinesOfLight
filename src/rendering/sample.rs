@@ -146,7 +146,7 @@ impl<const N: usize, S> SampleBuffer<N, S> {
             samples: self
                 .samples
                 .into_iter()
-                .zip(other.samples.into_iter())
+                .zip(other.samples)
                 .map(|(l, r)| l.combine(r))
                 .collect(),
         }
@@ -157,7 +157,7 @@ impl<const N: usize, S> SampleBuffer<N, S> {
         S: HalfSample,
     {
         assert_eq!(self.size, other.size);
-        for (l, r) in self.samples.iter_mut().zip(other.samples.into_iter()) {
+        for (l, r) in self.samples.iter_mut().zip(other.samples) {
             l.combine_in_place(r)
         }
     }

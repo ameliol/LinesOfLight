@@ -1,9 +1,6 @@
-use std::rc::Rc;
-use image::Rgb;
-use rand::Rng;
-use rand::rngs::ThreadRng;
-use crate::geom::{Vector, V2, V3};
+use crate::geom::Vector;
 use crate::part_linear::PartLinear;
+use image::Rgb;
 
 pub mod emissive;
 pub mod diffuse;

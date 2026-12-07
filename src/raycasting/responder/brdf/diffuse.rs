@@ -1,7 +1,6 @@
-use std::rc::Rc;
 use crate::geom::{HalfLine, Scalar, Vector};
-use crate::raycasting::responder::{BrdfCall, BrdfResponse, Responder};
 use crate::raycasting::Hit;
+use crate::raycasting::responder::{BrdfCall, BrdfResponse, Responder};
 use image::Rgb;
 use rand::{Rng, RngExt};
 
@@ -17,7 +16,7 @@ impl<S> Diffuse<S> {
     }
 }
 
-impl<'a, const N: usize, S, R> Responder<N, S, BrdfCall<R>, BrdfResponse<N, S, R>>
+impl<const N: usize, S, R> Responder<N, S, BrdfCall<R>, BrdfResponse<N, S, R>>
     for Diffuse<S>
 where
     S: Scalar,

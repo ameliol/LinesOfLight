@@ -1,4 +1,4 @@
-use crate::rendering::sample::{HalfSample, Sample, SplatSample};
+use crate::rendering::sample::{HalfSample, SplatSample};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OverwriteSample<S>(pub S);

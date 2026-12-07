@@ -8,10 +8,9 @@ pub use map::Map;
 pub use multisample::Multisample;
 pub use perspective_raytracer::Perspective2DRaytracer;
 
-use std::array::from_fn;
 use crate::geom::{Scalar, Vector};
-use crate::rendering;
 use crate::rendering::sample::SampleBuffer;
+use std::array::from_fn;
 
 
 pub trait SampleGenerator<const N: usize, S, Sample>

@@ -15,7 +15,7 @@ impl<S> Mirror<S> {
     }
 }
 
-impl<'a, const N: usize, S: Scalar, R> Responder<N, S, BrdfCall<R>, BrdfResponse<N, S, R>>
+impl<const N: usize, S: Scalar, R> Responder<N, S, BrdfCall<R>, BrdfResponse<N, S, R>>
     for Mirror<S>
 {
     fn generate_response(

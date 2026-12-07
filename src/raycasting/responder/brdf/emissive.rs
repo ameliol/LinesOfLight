@@ -7,7 +7,7 @@ use std::array::from_fn;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Emissive<S>(pub Rgb<S>);
 
-impl<'a, const N: usize, S: Scalar, R> Responder<N, S, BrdfCall<R>, BrdfResponse<N, S, R>>
+impl<const N: usize, S: Scalar, R> Responder<N, S, BrdfCall<R>, BrdfResponse<N, S, R>>
     for Emissive<S>
 where
     S: Scalar,

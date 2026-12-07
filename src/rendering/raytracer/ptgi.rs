@@ -26,7 +26,7 @@ impl<W, B> PtgiRaytracer<W, B> {
     fn trace_step<const N: usize, S>(&self, start: HalfLine<N, S>) -> Rgb<S>
     where
         S: Scalar,
-        W: for<'a> World<N, S, BrdfCall<ThreadRng>, BrdfResponse<N, S, ThreadRng>>,
+        W: World<N, S, BrdfCall<ThreadRng>, BrdfResponse<N, S, ThreadRng>>,
         B: RayTracer<N, S, Rgb<S>>,
     {
         let mut rad = V3::zero();

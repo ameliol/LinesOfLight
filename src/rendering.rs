@@ -1,4 +1,4 @@
-use crate::rendering::sample::{Sample, SampleBuffer, SplatSample};
+use crate::rendering::sample::{SampleBuffer, SplatSample};
 use image::{ImageBuffer, Pixel};
 
 pub mod sample;
@@ -16,8 +16,7 @@ where
         height as u32,
         buff.into_vec()
             .into_iter()
-            .map(|p| p.splat().channels().to_owned().into_iter())
-            .flatten()
+            .flat_map(|p| p.splat().channels().to_owned().into_iter())
             .collect(),
     )
     .expect("Sample buffer had proper size")

@@ -1,5 +1,4 @@
 use crate::geom::{HalfLine, Scalar, Vector};
-use crate::rendering;
 use crate::rendering::raytracer::RayTracer;
 use crate::rendering::samplegenerator::SampleGenerator;
 
