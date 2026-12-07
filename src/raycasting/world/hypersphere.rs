@@ -24,14 +24,14 @@ where
     S: Scalar,
     R: Responder<N, S, Call, Response>,
 {
-    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Response> {
+    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Call, Response> {
         let zero = S::from(0);
         let from_center = line.start.clone() - self.center.clone();
         let half_b = from_center.clone().dot(line.direction.clone());
         let c = from_center.clone().mag2() - self.radius.clone() * self.radius.clone();
         let discriminant = half_b.clone() * half_b.clone() - c;
         if discriminant < zero.clone() {
-            return None;
+            return Echo::Miss(call);
         }
 
         let root = discriminant.sqrt();
@@ -42,7 +42,7 @@ where
         } else if second >= zero.clone() {
             second
         } else {
-            return None;
+            return Echo::Miss(call);
         };
 
         let point = line.start.clone() + line.direction.clone() * distance;
@@ -59,7 +59,7 @@ where
             call,
         );
 
-        Some(Hit {
+        Echo::Hit(Hit {
             point,
             normal,
             response,

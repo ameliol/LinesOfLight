@@ -18,7 +18,7 @@ where
     S: Scalar,
     W: World<N, S, Call, Response>,
 {
-    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Response> {
+    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Call, Response> {
         let translated_line = HalfLine {
             start: line.start - self.offset.clone(),
             direction: line.direction,

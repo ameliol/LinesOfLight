@@ -1,7 +1,10 @@
 mod overwrite;
+mod accumulate_avg;
+
+pub use overwrite::OverwriteSample;
+pub use accumulate_avg::AccumulateAvg;
 
 use image::{Luma, LumaA, Rgb, Rgba};
-pub use overwrite::OverwriteSample;
 
 // This is usually a semigroup :)
 pub trait HalfSample {
@@ -81,6 +84,30 @@ id_splat! {
     .<T, U, V> (T, U, V),
     .<T, U, V, W> (T, U, V, W)
 }
+
+
+macro_rules! obvious_colour_channel_splats {
+    ($($t: ident),*) => {
+        $(impl SplatSample<$t<u8>> for $t<f32> {
+            fn splat(self) -> $t<u8> {
+                $t(self.0.map(|f| (f * 255.) as u8))
+            }
+        }
+
+        impl SplatSample<$t<u8>> for $t<f64> {
+            fn splat(self) -> $t<u8> {
+                $t(self.0.map(|f| (f * 255.) as u8))
+            }
+        })*
+    }
+}
+
+
+obvious_colour_channel_splats!{
+    Rgb, Rgba, Luma, LumaA
+}
+
+
 
 #[derive(Debug, Clone)]
 pub struct SampleBuffer<const N: usize, S> {

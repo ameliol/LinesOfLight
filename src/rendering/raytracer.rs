@@ -1,5 +1,10 @@
+mod ptgi;
 mod simple_flat;
+mod constant;
+
+pub use ptgi::PtgiRaytracer;
 pub use simple_flat::SimpleFlatRaytracer;
+pub use constant::Const;
 
 use crate::geom::HalfLine;
 

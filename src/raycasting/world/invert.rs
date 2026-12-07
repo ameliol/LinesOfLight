@@ -17,7 +17,7 @@ where
     S: Scalar,
     W: World<N, S, Call, Response>,
 {
-    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Response> {
+    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Call, Response> {
         self.world.cast(line, call).map(|hit| Hit {
             point: hit.point,
             normal: -hit.normal,

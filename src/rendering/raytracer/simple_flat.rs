@@ -20,7 +20,7 @@ where
     S: Scalar,
 {
     fn trace(&self, start: HalfLine<N, S>) -> Option<Response> {
-        self.world.cast(start, ()).map(
+        self.world.cast(start, ()).hit().map(
             |Hit {
                  point: _,
                  normal: _,

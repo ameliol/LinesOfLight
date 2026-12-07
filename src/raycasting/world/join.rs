@@ -1,5 +1,7 @@
+use std::process::Output;
 use crate::geom::{HalfLine, Scalar};
-use crate::raycasting::Echo;
+use crate::part_linear::PartLinear;
+use crate::raycasting::{Echo, Hit};
 use crate::raycasting::world::{World, WorldExt};
 
 pub struct Join<W1, W2> {
@@ -16,26 +18,41 @@ impl<W1, W2> Join<W1, W2> {
 impl<const N: usize, S, Call, Response, W1, W2> World<N, S, Call, Response> for Join<W1, W2>
 where
     S: Scalar,
-    Call: Clone,
     W1: World<N, S, Call, Response>,
     W2: World<N, S, Call, Response>,
-{
-    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Response> {
-        let start = line.start.clone();
-        let left_hit = self.left.cast(line.clone(), call.clone());
-        let right_hit = self.right.cast(line, call);
 
-        match (left_hit, right_hit) {
-            (Some(left), Some(right)) => {
+    Call: PartLinear,
+    <Call as PartLinear>::Left: Clone,
+    Response: PartLinear<Right=Call::Right>,
+{
+    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Call, Response> {
+        let start = line.start.clone();
+
+        let (call_non_linear, call) = call.pull_out();
+
+        let left_echo = self.left.cast(line.clone(), call);
+
+        // Reconstitute call
+        let (left_echo, resource) = left_echo.split();
+        let call = Call::combine(call_non_linear.clone(), resource);
+
+        let right_echo = self.right.cast(line, call);
+        let (right_echo, resource) = right_echo.split();
+
+
+        let echo = match (left_echo, right_echo) {
+            (Echo::Hit(left), Echo::Hit(right)) => {
                 if left.point.clone().dist2(start.clone()) <= right.point.clone().dist2(start) {
-                    Some(left)
+                    Echo::Hit(left)
                 } else {
-                    Some(right)
+                    Echo::Hit(right)
                 }
             }
-            (Some(hit), None) | (None, Some(hit)) => Some(hit),
-            (None, None) => None,
-        }
+            (Echo::Hit(hit), Echo::Miss(_)) | (Echo::Miss(_), Echo::Hit(hit)) => Echo::Hit(hit),
+            (Echo::Miss(m), Echo::Miss(_)) => Echo::Miss(m),
+        };
+
+        Echo::combine(echo, resource)
     }
 }
 

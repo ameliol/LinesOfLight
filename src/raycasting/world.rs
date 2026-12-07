@@ -12,7 +12,7 @@ use crate::geom::{HalfLine, Scalar, Vector};
 use crate::raycasting::Echo;
 
 pub trait World<const N: usize, S: Scalar, Call, Response> {
-    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Response>;
+    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Call, Response>;
 }
 
 pub trait WorldExt<const N: usize, S> {

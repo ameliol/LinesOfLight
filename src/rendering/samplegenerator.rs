@@ -1,16 +1,22 @@
-mod perspective_raytracer;
+mod constant;
+pub mod map;
+mod multisample;
+pub mod perspective_raytracer;
 
+pub use constant::Const;
+pub use map::Map;
+pub use multisample::Multisample;
 pub use perspective_raytracer::Perspective2DRaytracer;
-use std::array::from_fn;
 
+use std::array::from_fn;
 use crate::geom::{Scalar, Vector};
 use crate::rendering;
 use crate::rendering::sample::SampleBuffer;
 
+
 pub trait SampleGenerator<const N: usize, S, Sample>
 where
     S: Scalar,
-    Sample: rendering::Sample,
 {
     fn generate_at(&self, uv: Vector<N, S>) -> Sample;
 
@@ -21,9 +27,7 @@ where
         let mut p = [0u16; N];
         let lookup: [Vec<S>; N] = from_fn(|axis| {
             (0..size[axis])
-                .map(|i| {
-                    S::from(i) / S::from(size[axis])
-                })
+                .map(|i| S::from(i) / S::from(size[axis]))
                 .collect()
         });
 
@@ -51,5 +55,19 @@ where
                 })
                 .collect(),
         )
+    }
+
+    fn map<F>(self, f: F) -> Map<Self, F, Sample>
+    where
+        Self: Sized,
+    {
+        Map::new(self, f)
+    }
+
+    fn multisample(self, count: u64) -> Multisample<Self>
+    where
+        Self: Sized,
+    {
+        Multisample::new(self, count)
     }
 }
