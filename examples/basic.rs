@@ -1,36 +1,62 @@
 use image::Rgb;
 use linesoflight::geom::V3;
-use linesoflight::raycasting::responder::Const;
+use linesoflight::raycasting::Hit;
+use linesoflight::raycasting::responder::{Diffuse, Emissive, Make, Mirror};
 use linesoflight::raycasting::world::{Hypersphere, WorldExt};
-use linesoflight::rendering::raytracer::SimpleFlatRaytracer;
-use linesoflight::rendering::sample::OverwriteSample;
+use linesoflight::rendering::raytracer::PtgiRaytracer;
+use linesoflight::rendering::sample::{AccumulateAvg, OverwriteSample};
 use linesoflight::rendering::samplegenerator::{Perspective2DRaytracer, SampleGenerator};
-use linesoflight::rendering::to_image;
+use linesoflight::rendering::{raytracer, to_image};
+use std::array;
+use std::f64::consts::PI;
 
 fn main() {
-    let world = Hypersphere::new(
-        V3::new(0., 0., 0.),
-        100.,
-        Const(OverwriteSample(Rgb([100u8, 120, 200]))),
-    )
-    //.inside_out()
-    .join(Hypersphere::new(
-        V3::new(0., 0., 50.),
-        10.,
-        Const(OverwriteSample(Rgb([255, 0, 0]))),
-    ));
+    let world = Hypersphere::new(V3::new(0., 0., 0.), 100., Emissive(Rgb([0.1, 0.15, 0.2])))
+        .inside_out()
+        .join(Hypersphere::new(
+            V3::new(0., -102., 0.),
+            100.,
+            Make::new(|&_look, hit: &Hit<_, _, _>, &_| {
+                if (f64::floor(hit.point.x()) as i32).rem_euclid(2)
+                    == (f64::floor(hit.point.z()) as i32).rem_euclid(2)
+                {
+                    Diffuse::new(Rgb([1., 1., 1.]), Rgb([0.2, 0.2, 0.2]))
+                } else {
+                    Diffuse::new(Rgb([0.5, 0.5, 0.5]), Rgb([0., 0., 0.]))
+                }
+            }),
+        ))
+        .join(Hypersphere::new(
+            V3::new(0., 0.5, 5.),
+            2.,
+            Mirror::new(Rgb([0.9, 0.9, 0.9]), Rgb([0., 0., 0.])),
+        ))
+        .join(
+            (0..3)
+                .map(|x| {
+                    let k = 2. * PI / 3.;
+                    Hypersphere::new(
+                        V3::new(0. + 3.*(x as f64 * k).sin(), 2.5, 5. + 3.*(x as f64 * k).cos()),
+                        0.5,
+                        Emissive(Rgb(array::from_fn(|y| if y == x { 5. } else { 0. }))),
+                    )
+                })
+                .collect::<Vec<_>>(),
+        );
 
-    let raycaster = SimpleFlatRaytracer::new(world);
+    let raytracer = PtgiRaytracer::new(world, raytracer::Const(Rgb([0., 0., 0.])), 5);
+
     let sampler = Perspective2DRaytracer::new(
-        raycaster,
-        V3::new(0., 1., 0.),
-        V3::new(1., 0., 0.),
+        raytracer,
+        V3::new(0., -0.9, 0.),
+        V3::new(1.6, 0., 0.),
         V3::new(0., 0., 1.),
         V3::new(0., 0., 0.),
-    );
+    )
+    .map(|OverwriteSample(x)| AccumulateAvg::one(x))
+    .multisample(100);
 
-    let buff = sampler.make_sample_buffer([10000, 10000]);
-    let buff = buff.map(|x| x.unwrap_or_else(|| OverwriteSample(Rgb([0, 0, 0]))));
+    let buff = sampler.make_sample_buffer([1920, 1080]);
 
     to_image::<_, Rgb<u8>>(buff).save("/tmp/image.png").unwrap();
 }
