@@ -3,6 +3,8 @@ mod invert;
 mod join;
 mod translate;
 
+use std::rc::Rc;
+use std::sync::Arc;
 pub use hypersphere::Hypersphere;
 pub use invert::Invert;
 pub use join::Join;
@@ -50,6 +52,33 @@ where
 }
 
 impl<const N: usize, S, W> WorldExt<N, S> for &W where W: WorldExt<N, S> {}
+
+
+impl<const N: usize, S, Call, Response, W> World<N, S, Call, Response> for Arc<W>
+where
+    S: Scalar,
+    W: World<N, S, Call, Response>,
+{
+    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Call, Response> {
+        (**self).cast(line, call)
+    }
+}
+
+impl<const N: usize, S, W> WorldExt<N, S> for Arc<W> where W: WorldExt<N, S> {}
+
+
+
+impl<const N: usize, S, Call, Response, W> World<N, S, Call, Response> for Rc<W>
+where
+    S: Scalar,
+    W: World<N, S, Call, Response>,
+{
+    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Call, Response> {
+        (**self).cast(line, call)
+    }
+}
+
+impl<const N: usize, S, W> WorldExt<N, S> for Rc<W> where W: WorldExt<N, S> {}
 
 impl<const N: usize, S, Call, Response, W> World<N, S, Call, Response> for [W]
 where

@@ -6,9 +6,10 @@ use linesoflight::raycasting::world::{Hypersphere, WorldExt};
 use linesoflight::rendering::raytracer::PtgiRaytracer;
 use linesoflight::rendering::sample::{AccumulateAvg, OverwriteSample};
 use linesoflight::rendering::samplegenerator::{Perspective2DRaytracer, SampleGenerator};
-use linesoflight::rendering::{raytracer, to_image};
+use linesoflight::rendering::{make_sample_buffer, multithread_block_sample_generator_pool, raytracer, to_image};
 use std::array;
 use std::f64::consts::PI;
+use std::sync::Arc;
 
 fn main() {
     let world = Hypersphere::new(V3::new(0., 0., 0.), 100., Emissive(Rgb([0.1, 0.15, 0.2])))
@@ -55,8 +56,10 @@ fn main() {
     )
     .map(|OverwriteSample(x)| AccumulateAvg::one(x))
     .multisample(100);
+    
+    let workers = multithread_block_sample_generator_pool(8, Arc::new(sampler));
 
-    let buff = sampler.make_sample_buffer([1920, 1080]);
+    let buff = make_sample_buffer(workers, [1920, 1080], [192, 108]);
 
     to_image::<_, Rgb<u8>>(buff).save("/tmp/image.png").unwrap();
 }

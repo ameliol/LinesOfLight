@@ -1,4 +1,5 @@
 mod constant;
+mod cropped;
 pub mod map;
 mod multisample;
 pub mod perspective_raytracer;
@@ -10,8 +11,10 @@ pub use perspective_raytracer::Perspective2DRaytracer;
 
 use crate::geom::{Scalar, Vector};
 use crate::rendering::sample::SampleBuffer;
+use crate::rendering::samplegenerator::cropped::Cropped;
 use std::array::from_fn;
-
+use std::rc::Rc;
+use std::sync::Arc;
 
 pub trait SampleGenerator<const N: usize, S, Sample>
 where
@@ -68,5 +71,42 @@ where
         Self: Sized,
     {
         Multisample::new(self, count)
+    }
+
+    fn crop(self, offset: Vector<N, S>, scale: Vector<N, S>) -> Cropped<N, S, Self>
+    where
+        Self: Sized,
+    {
+        Cropped::new(self, scale, offset)
+    }
+}
+
+impl<const N: usize, S, Sample, G> SampleGenerator<N, S, Sample> for &G
+where
+    G: SampleGenerator<N, S, Sample>,
+    S: Scalar,
+{
+    fn generate_at(&self, uv: Vector<N, S>) -> Sample {
+        (*self).generate_at(uv)
+    }
+}
+
+impl<const N: usize, S, Sample, G> SampleGenerator<N, S, Sample> for Arc<G>
+where
+    G: SampleGenerator<N, S, Sample>,
+    S: Scalar,
+{
+    fn generate_at(&self, uv: Vector<N, S>) -> Sample {
+        (**self).generate_at(uv)
+    }
+}
+
+impl<const N: usize, S, Sample, G> SampleGenerator<N, S, Sample> for Rc<G>
+where
+    G: SampleGenerator<N, S, Sample>,
+    S: Scalar,
+{
+    fn generate_at(&self, uv: Vector<N, S>) -> Sample {
+        (**self).generate_at(uv)
     }
 }

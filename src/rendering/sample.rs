@@ -162,6 +162,35 @@ impl<const N: usize, S> SampleBuffer<N, S> {
         }
     }
 
+    pub fn combine_in_place_with_offset(&mut self, other: Self, offset: [usize; N])
+    where
+        S: HalfSample,
+    {
+        assert!((0..N).all(|axis| {
+            offset[axis] <= self.size[axis]
+                && other.size[axis] <= self.size[axis] - offset[axis]
+        }));
+
+        let other_size = other.size;
+        for (flat_index, sample) in other.samples.into_iter().enumerate() {
+            let mut remainder = flat_index;
+            let mut coordinates = [0; N];
+            for axis in 0..N {
+                coordinates[axis] = remainder % other_size[axis];
+                remainder /= other_size[axis];
+            }
+
+            let mut destination_index = 0;
+            let mut destination_stride = 1;
+            for axis in 0..N {
+                destination_index +=
+                    (offset[axis] + coordinates[axis]) * destination_stride;
+                destination_stride *= self.size[axis];
+            }
+            self.samples[destination_index].combine_in_place(sample);
+        }
+    }
+
     pub fn into_vec(self) -> Vec<S> {
         self.samples
     }
