@@ -120,6 +120,19 @@ where
     }
 }
 
+
+impl<const N: usize, const M: usize, S, W, Call, Response> World<N, S, Call, Response> for [W; M] where
+    S: Scalar,
+    W: World<N, S, Call, Response>,
+    Call: PartLinear,
+    Call::Left: Clone,
+    Response: PartLinear<Right = Call::Right>,
+{
+    fn cast(&self, line: HalfLine<N, S>, call: Call) -> Echo<N, S, Call, Response> {
+        <[W]>::cast(self, line, call)
+    }
+}
+
 impl<const N: usize, S, W> WorldExt<N, S> for [W] where W: WorldExt<N, S> {}
 
 impl<const N: usize, S, Call, Response, W> World<N, S, Call, Response> for Vec<W>

@@ -3,6 +3,7 @@ mod cropped;
 pub mod map;
 mod multisample;
 pub mod perspective_raytracer;
+pub mod time_varied;
 
 pub use constant::Const;
 pub use map::Map;

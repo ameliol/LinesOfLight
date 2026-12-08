@@ -1,8 +1,9 @@
-mod overwrite;
 mod accumulate_avg;
+mod overwrite;
 
-pub use overwrite::OverwriteSample;
 pub use accumulate_avg::AccumulateAvg;
+pub use overwrite::OverwriteSample;
+use std::array;
 
 use image::{Luma, LumaA, Rgb, Rgba};
 
@@ -85,7 +86,6 @@ id_splat! {
     .<T, U, V, W> (T, U, V, W)
 }
 
-
 macro_rules! obvious_colour_channel_splats {
     ($($t: ident),*) => {
         $(impl SplatSample<$t<u8>> for $t<f32> {
@@ -102,12 +102,9 @@ macro_rules! obvious_colour_channel_splats {
     }
 }
 
-
-obvious_colour_channel_splats!{
+obvious_colour_channel_splats! {
     Rgb, Rgba, Luma, LumaA
 }
-
-
 
 #[derive(Debug, Clone)]
 pub struct SampleBuffer<const N: usize, S> {
@@ -167,8 +164,7 @@ impl<const N: usize, S> SampleBuffer<N, S> {
         S: HalfSample,
     {
         assert!((0..N).all(|axis| {
-            offset[axis] <= self.size[axis]
-                && other.size[axis] <= self.size[axis] - offset[axis]
+            offset[axis] <= self.size[axis] && other.size[axis] <= self.size[axis] - offset[axis]
         }));
 
         let other_size = other.size;
@@ -183,8 +179,7 @@ impl<const N: usize, S> SampleBuffer<N, S> {
             let mut destination_index = 0;
             let mut destination_stride = 1;
             for axis in 0..N {
-                destination_index +=
-                    (offset[axis] + coordinates[axis]) * destination_stride;
+                destination_index += (offset[axis] + coordinates[axis]) * destination_stride;
                 destination_stride *= self.size[axis];
             }
             self.samples[destination_index].combine_in_place(sample);
@@ -200,5 +195,23 @@ impl<const N: usize, S> SampleBuffer<N, S> {
             size: self.size,
             samples: self.samples.into_iter().map(f).collect(),
         }
+    }
+
+    pub fn slices<const M: usize>(&self) -> Vec<SampleBuffer<M, S>>
+    where
+        S: Clone,
+    {
+        const {
+            if N != M + 1 {
+                panic!("We need N = M+1 to be manually specified due to compiler limitations")
+            };
+        }
+        self.samples
+            .chunks(self.size[0..M].iter().product())
+            .map(|samples| SampleBuffer {
+                size: array::from_fn(|i| self.size[i]),
+                samples: samples.to_vec(),
+            })
+            .collect()
     }
 }

@@ -1,18 +1,20 @@
 use image::Rgb;
 use linesoflight::geom::V3;
 use linesoflight::raycasting::Hit;
-use linesoflight::raycasting::responder::{Diffuse, Emissive, Make, Mirror};
-use linesoflight::raycasting::world::{Hypersphere, WorldExt};
+use linesoflight::raycasting::responder::{BrdfCall, BrdfResponse, Diffuse, Emissive, Make, Mirror};
+use linesoflight::raycasting::world::{Hypersphere, World, WorldExt};
 use linesoflight::rendering::raytracer::PtgiRaytracer;
 use linesoflight::rendering::sample::{AccumulateAvg, OverwriteSample};
+use linesoflight::rendering::samplegenerator::time_varied::TimeVaried;
 use linesoflight::rendering::samplegenerator::{Perspective2DRaytracer, SampleGenerator};
 use linesoflight::rendering::{make_sample_buffer, multithread_block_sample_generator_pool, raytracer, to_image};
+use rand::prelude::ThreadRng;
 use std::array;
-use std::f64::consts::PI;
+use std::f64::consts::TAU;
 use std::sync::Arc;
 
-fn main() {
-    let world = Hypersphere::new(V3::new(0., 0., 0.), 100., Emissive(Rgb([0.1, 0.15, 0.2])))
+fn make_world(time: f64) -> impl World<3, f64, BrdfCall<ThreadRng>, BrdfResponse<3, f64, ThreadRng>> {
+    Hypersphere::new(V3::new(0., 0., 0.), 100., Emissive(Rgb([0.1, 0.15, 0.2])))
         .inside_out()
         .join(Hypersphere::new(
             V3::new(0., -102., 0.),
@@ -33,33 +35,37 @@ fn main() {
             Mirror::new(Rgb([0.9, 0.9, 0.9]), Rgb([0., 0., 0.])),
         ))
         .join(
-            (0..3)
-                .map(|x| {
-                    let k = 2. * PI / 3.;
+            array::from_fn::<_, 3, _>(|x| {
+                    let k = TAU / 3.;
                     Hypersphere::new(
-                        V3::new(0. + 3.*(x as f64 * k).sin(), 2.5, 5. + 3.*(x as f64 * k).cos()),
+                        V3::new(0. + 3.*(time * TAU + x as f64 * k).sin(), 2.5, 5. + 3.*(time * TAU + x as f64 * k).cos()),
                         0.5,
                         Emissive(Rgb(array::from_fn(|y| if y == x { 5. } else { 0. }))),
                     )
-                })
-                .collect::<Vec<_>>(),
-        );
+                }),
+        )
+}
 
-    let raytracer = PtgiRaytracer::new(world, raytracer::Const(Rgb([0., 0., 0.])), 5);
-
-    let sampler = Perspective2DRaytracer::new(
-        raytracer,
+fn sampler(time: f64) -> impl SampleGenerator<2, f64, AccumulateAvg<Rgb<f64>>> {
+    Perspective2DRaytracer::new(
+        PtgiRaytracer::new(make_world(time), raytracer::Const(Rgb([0., 0., 0.])), 5),
         V3::new(0., -0.9, 0.),
         V3::new(1.6, 0., 0.),
         V3::new(0., 0., 1.),
         V3::new(0., 0., 0.),
     )
-    .map(|OverwriteSample(x)| AccumulateAvg::one(x))
-    .multisample(100);
+        .map(|OverwriteSample(x)| AccumulateAvg::one(x))
+        .multisample(100)
+}
+
+fn main() {
+    let sampler = TimeVaried::new(sampler);
     
     let workers = multithread_block_sample_generator_pool(8, Arc::new(sampler));
 
-    let buff = make_sample_buffer(workers, [1920, 1080], [192, 108]);
+    let buff = make_sample_buffer(workers, [1920, 1080, 60], [192, 108, 1]);
 
-    to_image::<_, Rgb<u8>>(buff).save("/tmp/image.png").unwrap();
+    for (i, b) in buff.slices().into_iter().enumerate() {
+        to_image::<_, Rgb<u8>>(b).save(format!("/tmp/out/{i}.png")).unwrap();
+    }
 }

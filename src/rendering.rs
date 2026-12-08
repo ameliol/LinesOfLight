@@ -76,6 +76,8 @@ fn pull<const N: usize, W, Sample>(
     limit: u32,
     workerpool: &mut W,
     buff: &mut SampleBuffer<N, Sample>,
+    total_block_count: usize,
+    submitted: usize,
 ) where
     W: WorkerPool<Viewport<N>, Result = BufferWithViewport<N, Sample>>,
     Sample: sample::Sample,
@@ -84,6 +86,11 @@ fn pull<const N: usize, W, Sample>(
         let Some(result) = workerpool.result() else {
             break;
         };
+        let number = submitted as u32 - workerpool.outstanding();
+        println!(
+            "Received block {number:05} / {total_block_count} ({:03}% done)",
+            (100. * number as f64 / total_block_count as f64) as u8
+        );
         buff.combine_in_place_with_offset(result.buffer, result.viewport.start);
     }
 }
@@ -101,11 +108,15 @@ where
     let mut final_buffer = SampleBuffer::empty(size);
     let blocks: [_; N] = array::from_fn(|i| size[i].div_ceil(block_size[i]));
 
+    let total_block_count: usize = blocks.iter().product();
+
     for mut i in 0..blocks.iter().product() {
         pull(
             workerpool.enqueue_size_hint(),
             &mut workerpool,
             &mut final_buffer,
+            total_block_count,
+            i,
         );
         let t: [_; N] = array::from_fn(move |j| {
             let k = i % blocks[j];
@@ -121,7 +132,13 @@ where
         workerpool.submit(viewport);
     }
 
-    pull(0, &mut workerpool, &mut final_buffer);
+    pull(
+        0,
+        &mut workerpool,
+        &mut final_buffer,
+        total_block_count,
+        total_block_count,
+    );
 
     final_buffer
 }
