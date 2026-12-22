@@ -2,6 +2,7 @@ use crate::geom::{Scalar, Vector};
 use crate::rendering::samplegenerator::SampleGenerator;
 use std::marker::PhantomData;
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Map<G, F, S1>(G, F, PhantomData<S1>);
 
 impl<G, F, S1> Map<G, F, S1> {

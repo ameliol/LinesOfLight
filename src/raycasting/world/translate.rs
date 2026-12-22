@@ -2,6 +2,7 @@ use crate::geom::{HalfLine, Scalar, Vector};
 use crate::raycasting::world::{World, WorldExt};
 use crate::raycasting::{Echo, Hit};
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Translate<const N: usize, S, W> {
     pub world: W,
     pub offset: Vector<N, S>,

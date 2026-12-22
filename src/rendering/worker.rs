@@ -1,88 +1,44 @@
-use flume::{Receiver, Sender};
-use std::thread;
-use std::thread::JoinHandle;
+pub mod networker;
+pub mod threadpool;
 
-pub trait WorkerPool<Job> {
+
+pub trait WorkerPool<Tag, Job> {
     type Result;
 
-    fn submit(&mut self, job: Job);
+    fn submit(&mut self, ta: Tag, job: Job);
 
-    fn result(&mut self) -> Option<Self::Result>;
+    fn result(&mut self) -> Option<(Tag, Self::Result)>;
 
-    fn enqueue_size_hint(&self) -> u32 {
-        1
-    }
-    
+    fn enqueue_size_hint(&self) -> u32;
+
     fn outstanding(&self) -> u32;
+
+    fn poll_result_available(&self) -> bool;
 }
 
-pub struct ThreadPool<J, R> {
-    workers: Vec<JoinHandle<()>>,
-    outstanding: u32,
-    jobs: Sender<J>,
-    results: Receiver<R>,
-}
-
-impl<J, R> ThreadPool<J, R>
+impl<W, Tag, Job> WorkerPool<Tag, Job> for &mut W
 where
-    J: Send + 'static,
-    R: Send + 'static,
+    W: WorkerPool<Tag, Job>,
 {
-    pub fn new<F>(count: u32, thread_op: F) -> Self
-    where
-        F: Clone + Send + FnMut(J) -> R + 'static,
-    {
-        let (job_tx, job_rx) = flume::bounded(4 * count as usize);
-        let (result_tx, result_rx) = flume::bounded(4 * count as usize);
-        let workers = (0..count)
-            .map(move |_| {
-                let mut thread_op = thread_op.clone();
-                let job_rx = job_rx.clone();
-                let result_tx = result_tx.clone();
+    type Result = W::Result;
 
-                thread::spawn(move || {
-                    while let Ok(x) = job_rx.recv() {
-                        match result_tx.send(thread_op(x)) {
-                            Ok(()) => {}
-                            Err(_) => break,
-                        }
-                    }
-                })
-            })
-            .collect();
-
-        Self {
-            workers,
-            outstanding: 0,
-            jobs: job_tx,
-            results: result_rx,
-        }
-    }
-}
-
-impl<J, R> WorkerPool<J> for ThreadPool<J, R> {
-    type Result = R;
-
-    fn submit(&mut self, job: J) {
-        self.jobs.send(job).unwrap();
-        self.outstanding += 1;
+    fn submit(&mut self, tag: Tag, job: Job) {
+        W::submit(*self, tag, job)
     }
 
-    fn result(&mut self) -> Option<Self::Result> {
-        if self.outstanding > 0 {
-            self.outstanding -= 1;
-            Some(self.results.recv().unwrap())
-        } else {
-            None
-        }
+    fn result(&mut self) -> Option<(Tag, Self::Result)> {
+        W::result(*self)
     }
 
     fn enqueue_size_hint(&self) -> u32 {
-        self.workers.len() as u32 * 2
+        W::enqueue_size_hint(*self)
     }
-    
+
     fn outstanding(&self) -> u32 {
-        self.outstanding
+        W::outstanding(*self)
+    }
+
+    fn poll_result_available(&self) -> bool {
+        W::poll_result_available(*self)
     }
 }
-

@@ -1,8 +1,9 @@
 use crate::rendering::sample::{HalfSample, Sample, SplatSample};
+use crate::geom::Vector;
 use image::{Luma, LumaA, Rgb, Rgba};
 use std::array::from_fn;
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct AccumulateAvg<S> {
     value: S,
     count: u64,
@@ -55,6 +56,26 @@ pub trait Averagable {
     fn unit() -> Self;
     fn add(self, other: Self) -> Self;
     fn average(self, count: u64) -> Self;
+}
+
+impl<const N: usize, S> Averagable for Vector<N, S>
+where
+    S: Averagable,
+{
+    fn unit() -> Self {
+        Self(from_fn(|_| S::unit()))
+    }
+
+    fn add(self, other: Self) -> Self {
+        let mut other_channels = other.0.into_iter();
+        Self(self.0.map(|channel| {
+            channel.add(other_channels.next().expect("Same lengths"))
+        }))
+    }
+
+    fn average(self, count: u64) -> Self {
+        Self(self.0.map(|channel| channel.average(count)))
+    }
 }
 
 impl Averagable for f64 {

@@ -1,17 +1,17 @@
-use crate::geom::Vector;
+use crate::geom::{Rgb, Vector};
 use crate::part_linear::PartLinear;
-use image::Rgb;
 
 pub mod emissive;
 pub mod diffuse;
 pub mod mirror;
 
-#[derive(Debug)]
+
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct BrdfCall<R> {
     pub rng_state: R,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct BrdfResponse<const N: usize, S, R> {
     pub emission: Rgb<S>,
     pub attenuation: Rgb<S>,

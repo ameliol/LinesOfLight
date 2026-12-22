@@ -1,7 +1,7 @@
 use crate::geom::{Scalar, Vector};
 use crate::rendering::samplegenerator::SampleGenerator;
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Cropped<const N: usize, S, G> {
     generator: G,
     scale: Vector<N, S>,

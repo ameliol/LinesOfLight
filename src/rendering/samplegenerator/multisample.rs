@@ -2,6 +2,7 @@ use crate::geom::{Scalar, Vector};
 use crate::rendering::sample;
 use crate::rendering::samplegenerator::SampleGenerator;
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Multisample<I> {
     sampler: I,
     count: u64,

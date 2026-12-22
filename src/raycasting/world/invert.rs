@@ -2,6 +2,7 @@ use crate::geom::{HalfLine, Scalar};
 use crate::raycasting::world::{World, WorldExt};
 use crate::raycasting::{Echo, Hit};
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Invert<W> {
     pub world: W,
 }

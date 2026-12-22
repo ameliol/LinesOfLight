@@ -1,10 +1,13 @@
-use crate::geom::{HalfLine, Scalar};
+use crate::geom::{HalfLine, Rgb, Scalar};
 use crate::raycasting::Hit;
 use crate::raycasting::responder::{BrdfCall, BrdfResponse, Responder};
-use image::Rgb;
 use std::array::from_fn;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(bound(
+    serialize = "S: serde::Serialize",
+    deserialize = "S: serde::Deserialize<'de>"
+))]
 pub struct Emissive<S>(pub Rgb<S>);
 
 impl<const N: usize, S: Scalar, R> Responder<N, S, BrdfCall<R>, BrdfResponse<N, S, R>>
@@ -20,7 +23,7 @@ where
     ) -> BrdfResponse<N, S, R> {
         BrdfResponse {
             emission: self.0.clone(),
-            attenuation: Rgb(from_fn(|_| S::from(0))),
+            attenuation: Rgb::from_array(from_fn(|_| S::from(0))),
             direction: None,
             rng_state
         }

@@ -2,7 +2,7 @@ use crate::geom::{HalfLine, Scalar};
 use crate::raycasting::responder::Responder;
 use crate::raycasting::Hit;
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Const<T>(pub T);
 
 impl<const N: usize, S: Scalar, Call, Response> Responder<N, S, Call, Response> for Const<Response>

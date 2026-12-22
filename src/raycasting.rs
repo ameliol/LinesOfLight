@@ -1,14 +1,14 @@
 use crate::geom::Vector;
 use crate::part_linear::PartLinear;
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct Hit<const N: usize, S, Response> {
     pub point: Vector<N, S>,
     pub normal: Vector<N, S>,
     pub response: Response,
 }
 
-#[derive(Debug, PartialEq, Eq, Hash)]
+#[derive(Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Echo<const N: usize, S, Call, Response> {
     Hit(Hit<N, S, Response>),
     Miss(Call),

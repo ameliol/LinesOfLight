@@ -1,7 +1,8 @@
 use crate::geom::{Scalar, Vector};
 use crate::rendering::sample::{SampleBuffer, SplatSample};
 use crate::rendering::samplegenerator::SampleGenerator;
-use crate::rendering::worker::{ThreadPool, WorkerPool};
+use crate::rendering::worker::WorkerPool;
+use crate::rendering::worker::threadpool::ThreadPool;
 use image::{ImageBuffer, Pixel};
 use std::array;
 use std::cmp::min;
@@ -9,7 +10,7 @@ use std::cmp::min;
 pub mod raytracer;
 pub mod sample;
 pub mod samplegenerator;
-mod worker;
+pub mod worker;
 
 pub fn to_image<S, P>(buff: SampleBuffer<2, S>) -> ImageBuffer<P, Vec<P::Subpixel>>
 where
@@ -28,14 +29,17 @@ where
     .expect("Sample buffer had proper size")
 }
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Viewport<const N: usize> {
+    #[serde(with = "serde_arrays")]
     pub start: [usize; N],
+    #[serde(with = "serde_arrays")]
     pub size: [usize; N],
+    #[serde(with = "serde_arrays")]
     pub buffer_size: [usize; N],
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct BufferWithViewport<const N: usize, Sample> {
     viewport: Viewport<N>,
     buffer: SampleBuffer<N, Sample>,
@@ -49,11 +53,12 @@ impl<const N: usize, Sample> BufferWithViewport<N, Sample> {
     }
 }
 
-pub fn multithread_block_sample_generator_pool<const N: usize, S, Sample, G>(
+pub fn multithread_block_sample_generator_pool<const N: usize, T, S, Sample, G>(
     thread_count: u32,
     g: G,
-) -> ThreadPool<Viewport<N>, BufferWithViewport<N, Sample>>
+) -> ThreadPool<T, Viewport<N>, BufferWithViewport<N, Sample>>
 where
+    T: Send + 'static,
     G: SampleGenerator<N, S, Sample> + Clone + Send + 'static,
     S: Scalar + From<u16>,
     Sample: Send + 'static,
@@ -79,15 +84,15 @@ fn pull<const N: usize, W, Sample>(
     total_block_count: usize,
     submitted: usize,
 ) where
-    W: WorkerPool<Viewport<N>, Result = BufferWithViewport<N, Sample>>,
+    W: WorkerPool<(), Viewport<N>, Result = BufferWithViewport<N, Sample>>,
     Sample: sample::Sample,
 {
-    while workerpool.outstanding() >= limit {
-        let Some(result) = workerpool.result() else {
+    while workerpool.outstanding() > limit {
+        let Some(((), result)) = workerpool.result() else {
             break;
         };
         let number = submitted as u32 - workerpool.outstanding();
-        println!(
+        eprintln!(
             "Received block {number:05} / {total_block_count} ({:03}% done)",
             (100. * number as f64 / total_block_count as f64) as u8
         );
@@ -101,7 +106,7 @@ pub fn make_sample_buffer<const N: usize, W, Sample>(
     block_size: [usize; N],
 ) -> SampleBuffer<N, Sample>
 where
-    W: WorkerPool<Viewport<N>, Result = BufferWithViewport<N, Sample>>,
+    W: WorkerPool<(), Viewport<N>, Result = BufferWithViewport<N, Sample>>,
     Sample: sample::Sample,
 {
     assert_eq!(workerpool.outstanding(), 0);
@@ -129,7 +134,7 @@ where
             size: array::from_fn(|j| min(block_size[j], size[j].saturating_sub(t[j]))),
             buffer_size: size,
         };
-        workerpool.submit(viewport);
+        workerpool.submit((), viewport);
     }
 
     pull(
@@ -139,6 +144,5 @@ where
         total_block_count,
         total_block_count,
     );
-
     final_buffer
 }

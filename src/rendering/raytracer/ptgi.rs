@@ -1,13 +1,13 @@
-use crate::geom::{HalfLine, Scalar, V3};
+use crate::geom::{HalfLine, Rgb, Scalar, V3};
 use crate::part_linear::PartLinear;
 use crate::raycasting::Echo;
 use crate::raycasting::responder::{BrdfCall, BrdfResponse};
 use crate::raycasting::world::World;
 use crate::rendering::raytracer::RayTracer;
-use image::Rgb;
 use rand::rngs::ThreadRng;
 use crate::rendering::sample::OverwriteSample;
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct PtgiRaytracer<W, B> {
     world: W,
     background: B,
@@ -64,7 +64,7 @@ impl<W, B> PtgiRaytracer<W, B> {
         let bg_rad = self.background.trace(pov);
         rad = rad + (att.clone() * V3::from_array(bg_rad.0));
 
-        Rgb(rad.0)
+        Rgb::from_array(rad.0)
     }
 }
 

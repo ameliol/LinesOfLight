@@ -2,6 +2,7 @@ use crate::geom::{HalfLine, Scalar};
 use crate::raycasting::Hit;
 use crate::raycasting::responder::Responder;
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Make<F>(F);
 
 

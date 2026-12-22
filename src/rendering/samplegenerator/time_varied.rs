@@ -2,6 +2,7 @@ use std::marker::PhantomData;
 use crate::geom::{Scalar, Vector};
 use crate::rendering::samplegenerator::SampleGenerator;
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct TimeVaried<const N: usize, const M: usize, F, K> {
     f: F,
     _k: PhantomData<K>,

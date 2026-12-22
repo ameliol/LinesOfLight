@@ -2,7 +2,7 @@ use crate::geom::{HalfLine, Scalar, Vector};
 use crate::rendering::raytracer::RayTracer;
 use crate::rendering::samplegenerator::SampleGenerator;
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Perspective2DRaytracer<const N: usize, S, R> {
     raytracer: R,
     down: Vector<N, S>,

@@ -3,6 +3,7 @@ use crate::raycasting::responder::Responder;
 use crate::raycasting::world::{World, WorldExt};
 use crate::raycasting::{Echo, Hit};
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Hypersphere<const N: usize, S, R> {
     pub center: Vector<N, S>,
     pub radius: S,

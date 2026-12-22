@@ -2,8 +2,12 @@ use std::array::from_fn;
 use std::iter::Sum;
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
-pub struct Vector<const N: usize, S>(pub [S; N]);
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(bound(
+    serialize = "S: serde::Serialize",
+    deserialize = "S: serde::Deserialize<'de>"
+))]
+pub struct Vector<const N: usize, S>(#[serde(with = "serde_arrays")] pub [S; N]);
 
 impl<const N: usize, S> Vector<N, S> {
     pub fn from_fn<F: FnMut(usize) -> S>(f: F) -> Self {
@@ -200,6 +204,14 @@ impl<F> V4<F> {
     }
 }
 
+
+pub type Luma<S> = Vector<1, S>;
+pub type LumaA<S> = Vector<2, S>;
+pub type Rgb<S> = Vector<3, S>;
+pub type Rgba<S> = Vector<4, S>;
+
+
+
 impl<const N: usize, S> Add for Vector<N, S>
 where
     S: Add<Output = S>,
@@ -341,7 +353,7 @@ impl Scalar for f64 {
     }
 }
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct HalfLine<const N: usize, S> {
     pub start: Vector<N, S>,
     pub direction: Vector<N, S>,

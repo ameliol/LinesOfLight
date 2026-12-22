@@ -1,10 +1,13 @@
-use crate::geom::{HalfLine, Scalar, Vector};
+use crate::geom::{HalfLine, Rgb, Scalar, Vector};
 use crate::raycasting::Hit;
 use crate::raycasting::responder::{BrdfCall, BrdfResponse, Responder};
-use image::Rgb;
 use rand::{Rng, RngExt};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(bound(
+    serialize = "S: serde::Serialize",
+    deserialize = "S: serde::Deserialize<'de>"
+))]
 pub struct Diffuse<S> {
     pub albedo: Rgb<S>,
     pub emission: Rgb<S>,

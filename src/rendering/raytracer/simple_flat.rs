@@ -3,7 +3,7 @@ use crate::raycasting::Hit;
 use crate::raycasting::world::World;
 use crate::rendering::raytracer::RayTracer;
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SimpleFlatRaytracer<W> {
     world: W,
 }

@@ -3,6 +3,7 @@ use crate::part_linear::PartLinear;
 use crate::raycasting::world::{World, WorldExt};
 use crate::raycasting::Echo;
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Join<W1, W2> {
     pub left: W1,
     pub right: W2,

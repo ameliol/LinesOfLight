@@ -1,6 +1,7 @@
 mod accumulate_avg;
 mod overwrite;
 
+use crate::geom::Vector;
 pub use accumulate_avg::AccumulateAvg;
 pub use overwrite::OverwriteSample;
 use std::array;
@@ -86,6 +87,12 @@ id_splat! {
     .<T, U, V, W> (T, U, V, W)
 }
 
+impl<const N: usize, S> SplatSample<Vector<N, S>> for Vector<N, S> {
+    fn splat(self) -> Vector<N, S> {
+        self
+    }
+}
+
 macro_rules! obvious_colour_channel_splats {
     ($($t: ident),*) => {
         $(impl SplatSample<$t<u8>> for $t<f32> {
@@ -106,8 +113,29 @@ obvious_colour_channel_splats! {
     Rgb, Rgba, Luma, LumaA
 }
 
-#[derive(Debug, Clone)]
+macro_rules! pixel_to_image_splats {
+    ($(($channels: literal, $pixel: ident)),*) => {
+        $(impl SplatSample<image::$pixel<u8>> for Vector<$channels, f32> {
+            fn splat(self) -> image::$pixel<u8> {
+                image::$pixel(self.0.map(|channel| (channel * 255.) as u8))
+            }
+        }
+
+        impl SplatSample<image::$pixel<u8>> for Vector<$channels, f64> {
+            fn splat(self) -> image::$pixel<u8> {
+                image::$pixel(self.0.map(|channel| (channel * 255.) as u8))
+            }
+        })*
+    }
+}
+
+pixel_to_image_splats! {
+    (1, Luma), (2, LumaA), (3, Rgb), (4, Rgba)
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SampleBuffer<const N: usize, S> {
+    #[serde(with = "serde_arrays")]
     size: [usize; N],
     samples: Vec<S>,
 }
